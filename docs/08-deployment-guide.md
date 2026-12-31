@@ -25,7 +25,7 @@ If you edit any file under `css/` or `js/`, you must rebuild the corresponding h
 
 ## 3. Pre-deployment checklist
 
-- [ ] Run `node tests/run-all.js` and confirm `9/9` suites pass (`0` failed).
+- [ ] Run `node tests/run-all.js` and confirm `12/12` suites pass (`0` failed).
 - [ ] Run `node scripts/prepare-public.mjs` and confirm `public/` builds cleanly with only allowlisted files (zero CSP hash mismatches, zero missing assets).
 - [ ] Confirm `data/companies.json` matches the intended source dataset (`600` rows, `0` validation warnings).
 - [ ] Confirm `index.html` and `404.html` reference only existing filenames inside `assets/dist/` and `assets/fonts/`.

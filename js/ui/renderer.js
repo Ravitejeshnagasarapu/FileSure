@@ -64,15 +64,21 @@ export function renderResultSummary(elements, outcome, paginationState, params) 
       summaryRange.textContent = "";
     }
   } else {
-    if (summaryFigure) summaryFigure.textContent = String(total);
-    summaryText.textContent =
-      total === 1
+    const exact = outcome.totalMatchesExact !== false;
+    const displayTotal = Number.isFinite(outcome.totalMatches) ? outcome.totalMatches : total;
+    if (summaryFigure) summaryFigure.textContent = exact ? String(displayTotal) : `${displayTotal}+`;
+    const baseLabel =
+      displayTotal === 1
         ? hasQuery
           ? "matching company"
           : "company record"
         : hasQuery
           ? "matching companies"
           : "company records";
+    summaryText.textContent =
+      !exact || (outcome.truncated && displayTotal > outcome.results.length)
+        ? `${baseLabel} (partial ranked set; refine query)`
+        : baseLabel;
     if (summaryRange) {
       summaryRange.textContent = `Showing ${paginationState.startItem}-${paginationState.endItem}`;
       summaryRange.hidden = false;

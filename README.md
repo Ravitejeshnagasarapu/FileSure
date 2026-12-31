@@ -9,12 +9,13 @@ FileSure is a client-side Indian company search application built with semantic 
 - **Custom hybrid indexed search** over `company_number`, `name`, and `old_name`:
   - Average `O(1)` case-insensitive CIN hash lookup (no fuzzy matching on CINs).
   - Separate exact maps for current and previous company names, returning duplicate-named companies without dropping records.
-  - Positional inverted token index with BM25-style secondary scoring (`k1 = 1.2`, `b = 0.75`).
-  - Prefix index (`2..14` chars) for partial company names and live suggestions.
-  - SymSpell-inspired deletion index verified with banded Levenshtein distance (`0` edits for length `<= 3`, `1` for `4..7`, `2` for `>= 8`), excluding legal suffixes (`private`, `limited`) from fuzzy expansion.
-  - Normalization via Unicode `NFKC`, punctuation folding, whitespace collapsing, and abbreviation expansion (`Pvt`/`Pvt.` to `Private`, `Ltd`/`Ltd.` to `Limited`).
+  - Positional inverted token index with BM25-style secondary scoring (`k1 = 1.2`, `b = 0.75`), skipping legal-suffix-only pulls when core tokens exist.
+  - Prefix index (`2..14` chars, cap `25`) for partial company names and live suggestions.
+  - Character bigram & trigram inverted index (`NgramIndex`, cap `18`, bucket cap) with Dice + Jaccard similarity.
+  - SymSpell-inspired deletion index (`maxDist = 2` for len `>= 4`, cap `18`) verified with banded **`boundedDamerauLevenshtein`** (transpositions = `1` edit), plus lightweight phonetic + consonant-skeleton signal (capped at `5%`, never allowed alone).
+  - Generic merged-token splitter (`_trySplitMergedToken`) and normalization via Unicode `NFKC`, punctuation folding, whitespace collapsing, and abbreviation expansion (`Pvt`/`Pvt.` to `Private`, `Ltd`/`Ltd.` to `Limited`).
 - **Off-thread execution:** Dedicated module Web Worker (`js/workers/search-worker.js`) with lazy main-thread fallback (`js/search/fallback-loader.js`).
-- **Deterministic ranking & quality gate:** Nine priority tiers (`100` down to `60`), core-token quality gate to suppress unrelated partial noise, and deterministic tie-breaking down to ascending CIN.
+- **Separated ranking tiers & hybrid similarity:** Eleven deterministic tiers (`100` exact CIN down to `52` approximate/partial match, keeping tier separate from normalized `0..1` `hybridScore` and `similarityBreakdown`), dynamic length-aware thresholds, and deterministic tie-breaking down to `hybridScore`, `normalizedName`, and ascending CIN.
 - **Debouncing & LRU cache:** `180 ms` typing debounce, immediate execution on submit/clear/pill/chip, `queryVersion` stale-response guard, and `Map` LRU cache (`max 100` entries).
 - **Quick suggestions & deep links:** Centered `Try searching:` pill bar (`Aarohan Agroo`, `Everline Foods Pvt Ltd`, `U84883GJ2013PLC125071`) plus `?q=<query>` and `?cin=<cin>` URL parameters.
 - **Filters, custom dropdowns, sorting & pagination:** Independent and combined `State` and `Status` filters, quick-view tabs, `6` sort modes over the full filtered set, `20` records per page, and keyboard-accessible portal dropdowns (`js/ui/custom-select.js`).
@@ -29,7 +30,7 @@ FileSure is a client-side Indian company search application built with semantic 
 | --- | --- |
 | Entry documents | Semantic HTML5 (`index.html`, `404.html`) |
 | Source styling | `13` modular CSS3 stylesheets under `css/` with CSS custom properties |
-| Source logic | `32` vanilla ES modules under `js/` (zero UI frameworks, zero runtime npm dependencies) |
+| Source logic | `36` vanilla ES modules under `js/` (zero UI frameworks, zero runtime npm dependencies) |
 | Production assets | Hashed, minified bundles in `assets/dist/` + self-hosted WOFF2 fonts (`Manrope`, `Inter`) |
 | Dataset | Static JSON (`data/companies.json`, `157,047 B`, `600` records) |
 | Search runtime | Module Web Worker + lazy main-thread fallback |
@@ -94,26 +95,31 @@ See [data/README.md](./data/README.md) and [docs/03-data-validation-report.md](.
 node tests/run-all.js
 ```
 
-Latest verified result (Node.js `v26.15.1`): **`9/9` suites passed (`0` failed)** (`111` `assert.*` calls across `8` assertion suites plus `1` performance threshold script).
+Latest verified result (Node.js `v26.15.1`): **`12/12` suites passed (`0` failed)**.
 
 - `tests/test-cin-search.js`
 - `tests/test-data-validation.js`
 - `tests/test-filters.js`
 - `tests/test-fuzzy-search.js`
+- `tests/test-hybrid-search.js` (`150` generated dataset-driven queries: `R@1=100.0%`, `R@10=100.0%`, `p95=0.61 ms`)
 - `tests/test-name-search.js`
 - `tests/test-normalizer.js`
 - `tests/test-pagination.js`
+- `tests/test-pagination-and-contract.js` (no silent `150`-result truncation, `5,200`-match pagination, `cin_asc`/`state_asc`/`status_asc` sorts, exact core-sequence & IDF ranking)
 - `tests/test-performance.js`
+- `tests/test-pipeline-optimizations.js` (`120` randomized `selectTopK` vs full sort, duplicate tie-break, rare-token-first, secondary filter indexes, fuzzy telemetry)
 - `tests/test-ranking.js`
 
-Recent `test-performance.js` run (`600` records): load + parse `0.477 ms`, index build `9.560 ms` (`< 500 ms`), exact CIN `0.056 ms` (`< 20 ms`), exact current name `2.271 ms` (`< 100 ms`), exact previous name `1.076 ms`, prefix `0.385 ms`, fuzzy `0.224 ms` (`< 200 ms`), cached lookup `0.011 ms`, heapUsed `9.40 MB`.
+Recent `test-performance.js` run (`600` records): load + parse `0.493 ms`, index build `15.070 ms` (`< 500 ms`), exact CIN `0.082 ms` (`< 20 ms`), exact current name `0.820 ms` (`< 100 ms`), exact previous name `0.169 ms`, prefix `0.434 ms`, fuzzy `0.460 ms` (`< 200 ms`), cached lookup `0.029 ms`, heapUsed `7.88 MB`.
+
+Independent-template held-out evaluation (`300` odd-indexed companies x `7` = `2,100` queries, distinct typo transforms): **Group** Hit@1 `100.0%`, Hit@5 `100.0%`, Precision@5 `99.46%`, MRR `1.0000`; **Exact CIN** Hit@1 `55.29%` (`100.0%` on unambiguous `|R|=1`), Hit@10 `100.0%`, MRR `0.7281`. High-cardinality synthetic check (`10,000` distinct brands, `n=200`): exact Hit@1 `100.0%`, transposition Hit@1 `99.0%`, nonexistent FP `0.0%`. See [docs/07-testing-and-validation.md](./docs/07-testing-and-validation.md) and [docs/08-search-scalability-and-complexity.md](./docs/08-search-scalability-and-complexity.md).
 
 ## Production build and deployment (Vercel)
 
 `tests/` is **not** a runtime dependency; it stays in GitHub as assignment evaluation evidence and is excluded from production output.
 
 1. Run `node tests/run-all.js` and `node scripts/prepare-public.mjs` to validate tests, CSP hashes, and HTML asset references.
-2. Push the repository containing `FileSure/` to GitHub (**repository URL: pending**).
+2. Commit and push the latest changes to GitHub (`origin`: `https://github.com/Ravitejeshnagasarapu/FileSure.git`; current working tree has uncommitted changes).
 3. Import into Vercel with **Root Directory** set to `FileSure` (leaving `vercel.json` settings active: `buildCommand: "node scripts/prepare-public.mjs"`, `outputDirectory: "public"`).
 4. Deploy (**live Vercel URL: pending**) and run the smoke checks in [docs/08-deployment-guide.md](./docs/08-deployment-guide.md).
 
@@ -134,11 +140,11 @@ FileSure/
     fonts/                   # Self-hosted Inter & Manrope WOFF2 fonts (2 files)
     icons/                   # Source SVG icon and logo (2 files)
   css/                       # Modular CSS3 source stylesheets (13 files)
-  js/                        # Modular vanilla ES source modules (32 files)
+  js/                        # Modular vanilla ES source modules (36 files)
   data/                      # companies.json (600 records) & README.md
   scripts/                   # prepare-public.mjs staging + CSP gate
-  tests/                     # run-all.js + 9 automated test suites
-  docs/                      # Synchronized project documentation (12 files)
+  tests/                     # run-all.js + 12 automated test suites
+  docs/                      # Synchronized project documentation (13+ files)
   ai-chats/                  # Assignment AI conversation export folder
 ```
 

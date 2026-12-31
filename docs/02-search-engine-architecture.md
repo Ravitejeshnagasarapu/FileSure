@@ -2,9 +2,9 @@
 
 ## 1. Design overview
 
-FileSure replaces naive full-array scanning with an in-memory hybrid index built once after fetching `data/companies.json`. All dataset loading, validation, indexing, querying, and live suggestion generation run inside a dedicated module Web Worker (`js/workers/search-worker.js`) when supported, keeping typing and animations responsive on the main thread. If `Worker` is unavailable or initialization fails, `js/app.js` dynamically imports `js/search/fallback-loader.js` and runs the same `SearchEngine` class on the main thread.
+FileSure uses a generic, dataset-wide **hybrid indexed similarity search engine** built in pure Vanilla ES Modules. Loading, schema validation, index construction, querying, and autocomplete suggestions execute inside a dedicated module Web Worker (`js/workers/search-worker.js`) with a lazy main-thread fallback (`js/search/fallback-loader.js`).
 
-> **Important runtime detail:** The browser does **not** parse `companies.csv` at runtime. It fetches `data/companies.json` directly via `js/data/data-loader.js`, validates every record with `js/data/data-validator.js`, freezes each object (`Object.freeze`), and passes the array into `SearchEngine`.
+> **Runtime detail:** The browser fetches `data/companies.json` (`600` records) directly, validates every record, freezes each object (`Object.freeze`), and builds all indexes once at startup. No CSV parsing happens in the browser, and zero company names, CINs, aliases, or typo mappings are hardcoded.
 
 ## 2. Query flow
 
@@ -12,102 +12,94 @@ FileSure replaces naive full-array scanning with an in-memory hybrid index built
 flowchart TD
     A["User input, suggestion pill, filter, or URL param"] --> B["SearchController (180 ms debounce or immediate)"]
     B --> C{"Worker available?"}
-    C -->|Yes| D["WorkerSearchClient -> postMessage to search-worker.js"]
+    C -->|Yes| D["WorkerSearchClient -> search-worker.js"]
     C -->|No / init failed| E["fallback-loader.js -> main-thread SearchEngine"]
     D --> F["SearchEngine.search(query, options)"]
     E --> F
     F --> G["LRU cache check (max 100 entries)"]
     G -->|Hit| R["Return cached outcome (cacheHit: true)"]
     G -->|Miss| H["normalizeQuery (NFKC, punctuation, Pvt/Ltd)"]
-    H --> I{"Empty query?"}
-    I -->|Yes| J["All records -> applyFilters -> sortResults"]
-    I -->|No| K{"isCinLike(query)?"}
-    K -->|Yes| L["CinIndex O(1) Map lookup (no fuzzy CIN)"]
-    K -->|No| M["Exact name maps + InvertedIndex + PrefixIndex + FuzzyIndex"]
-    M --> N["Match tiers (95..60) + core-token quality gate"]
-    N --> O["applyFilters (state, status, onlyWithOldName)"]
-    L --> O
-    O --> P["compareRankedEntries or sortResults"]
-    P --> Q["Store in LRU cache and return outcome"]
+    H --> I{"Empty or CIN?"}
+    I -->|Empty| J["All records -> applyFilters -> sortResults"]
+    I -->|CIN| K["CinIndex O(1) lookup (no fuzzy CIN)"]
+    I -->|Name| L["Controlled union: Exact + Inverted + Prefix + FuzzyDelete + Ngram + Split"]
+    L --> M["5-signal hybrid scoring (DL/Ngram/Token/Prefix/Phonetic) + dynamic thresholds"]
+    M --> N["Separated rankingTier (95..52) + multi-token confidence gate"]
+    N --> O["applyFilters -> compareRankedEntries or sortResults"]
+    K --> O
+    O --> Q["Store in LRU cache with telemetry & phase timings"]
     J --> Q
-    Q --> S["SearchController ignores stale queryVersion, renders 20/page"]
+    Q --> S["SearchController drops stale queryVersion, renders 20/page"]
 ```
 
-## 3. Search module map
+## 3. Search module map (`js/search/`, `14` modules)
 
 | Module | Responsibility |
 | --- | --- |
-| `js/data/data-loader.js` | Fetches `./data/companies.json`, parses JSON, calls `validateDataset`, rejects invalid data, and freezes each record |
-| `js/data/data-validator.js` | Verifies exact 7-key schema, non-empty strings, valid ISO calendar dates, non-negative finite capital, duplicate CINs, and exact duplicates |
-| `js/search/normalizer.js` | Applies Unicode `NFKC`, lowercasing, punctuation folding, whitespace collapsing, `pvt -> private` / `ltd -> limited` expansion, tokenization, and CIN detection (`isExactCinFormat`, `isCinLike`) |
-| `js/search/cin-index.js` | `Map` keyed by normalized CIN for average `O(1)` case-insensitive lookup |
-| `js/search/inverted-index.js` | Positional inverted index tracking `currentPositions`, `previousPositions`, `tfCurrent`, `tfPrevious`, document lengths, IDF, and BM25-style scoring (`k1 = 1.2`, `b = 0.75`) |
-| `js/search/prefix-index.js` | Hash map of prefixes of length `2..14` pointing to vocabulary `Set`s, returning up to `25` shortest-first token expansions |
-| `js/search/levenshtein.js` | Banded `Int32Array` two-row Levenshtein distance with early exit and length thresholds (`0` for length `<= 3`, `1` for `4..7`, `2` for `>= 8`) |
-| `js/search/fuzzy-search.js` | SymSpell-inspired deletion index (`MAX_DELETE_INPUT_LENGTH = 24`) excluding `private` and `limited`; verifies candidate terms via `boundedLevenshtein`, returning up to `12` candidates |
-| `js/search/index-builder.js` | Precomputes normalized strings and token arrays, populates all six structures, and collects unique display names and index metrics |
-| `js/search/ranking.js` | Defines `MATCH_TIERS`, `computeWordOrderScore`, `compareCinAsc`, and deterministic `compareRankedEntries` comparator |
-| `js/search/search-engine.js` | Coordinates exact CIN, exact name, prefix, substring, token, and fuzzy lookup, core-token quality gate, filtering, sorting, LRU cache, and `getSuggestions` |
-| `js/search/search-controller.js` | Manages `180 ms` debounce, pending spinner callback, duplicate signature skipping, `queryVersion` stale-response dropping, and `AbortController` handle |
-| `js/workers/search-worker.js` | Handles `init`, `search`, and `suggest` worker messages and returns status counts and filter metadata |
-| `js/search/fallback-loader.js` | Lazy-loaded main-thread equivalent of worker `init` |
+| `normalizer.js` | Unicode `NFKC`, lowercasing, punctuation folding, whitespace collapsing, `pvt -> private` / `ltd -> limited`, tokenization, and CIN detection |
+| `cin-index.js` | `Map` keyed by normalized CIN for average `O(1)` case-insensitive exact lookup |
+| `inverted-index.js` | Positional inverted index with BM25-style scoring (`k1 = 1.2`, `b = 0.75`); legal-suffix-only exact pulls are skipped when core tokens exist |
+| `prefix-index.js` | Prefix hash map (`2..14` chars, cap `25` terms) reporting `postingCount` |
+| `levenshtein.js` | Banded `Int32Array` `boundedLevenshtein` and 3-row `boundedDamerauLevenshtein` (transposition = `1` edit, early exit), `commonPrefixRatio`, `lcsLength` |
+| `phonetic.js` | Lightweight Metaphone-inspired encoder and consonant skeleton (capped at `5%` weight; never passes alone) |
+| `ngram-index.js` | Precomputed character bigram (`2`) & trigram (`3`) inverted index with `maxBucketSize` guard, Dice & Jaccard similarity, cap `18` |
+| `fuzzy-search.js` | SymSpell-inspired deletion map (`maxDist = 2` for len `>= 4`, cap `18`) verified with `boundedDamerauLevenshtein` |
+| `similarity.js` | Normalized 5-signal scorer (`SIMILARITY_WEIGHTS`), length-aware `passesTokenConfidence`, `getTokenConfidenceThreshold`, and `isHighConfidenceToken` |
+| `index-builder.js` | Precomputes normalized text, core token sets, n-gram sets, phonetic codes, and posting telemetry once at startup |
+| `ranking.js` | Defines `MATCH_TIERS` (`100..52`), `computeWordOrderScore`, `compareCinAsc`, and deterministic `compareRankedEntries` |
+| `search-engine.js` | Controlled candidate union, merged-token splitter (`_trySplitMergedToken`), separated `rankingTier`/`hybridScore`/`similarityBreakdown`, telemetry & phase timings, LRU `100` cache |
+| `search-controller.js` | `180 ms` debounce, pending indicator, duplicate-signature skipping, `queryVersion` stale guard |
+| `fallback-loader.js` | Lazy main-thread fallback if Worker is unavailable |
 
-## 4. Normalization rules
+## 4. Calibrated similarity weights & thresholds
 
-1. **Unicode normalization:** `value.normalize('NFKC')` handles compatibility forms.
-2. **CIN detection (`isCinLike`):** Matches exact 21-character Indian CIN syntax (`^[lu]\d{5}[a-z]{2}\d{4}[a-z]{3}\d{6}$`), partial CIN prefixes (`^[lu]\d{4,}`), or whitespace-free alphanumeric strings of length `>= 10` containing at least `5` digits.
-3. **Company name normalization:** Lowercases, replaces non-letter/non-number Unicode sequences (`[^\p{L}\p{N}\s]+`) with spaces, collapses whitespace, and expands `pvt -> private` and `ltd -> limited`.
-4. **Core tokens:** Filters out `NON_FUZZY_SUFFIXES` (`private`, `limited`) so generic legal suffixes never trigger false fuzzy matches (queries like `Limted` or `Prvate` return `0` results).
+| Signal | Weight | Notes |
+| --- | ---: | --- |
+| Damerau-Levenshtein (`dlSim`) | `34%` | Banded DP with adjacent transpositions = `1` edit and early exit |
+| Character n-gram (`ngramSim`) | `30%` | Bigram + trigram Dice/Jaccard blend from precomputed sets |
+| Token similarity (`tokenSim`) | `22%` | `0.75 * LCS/maxLen + 0.25 * minLen/maxLen` |
+| Prefix similarity (`prefixSim`) | `9%` | Common prefix ratio (rewarded, never mandatory) |
+| Phonetic + skeleton (`phoneticSim`) | `5%` | Strictly forbidden from passing without lexical/n-gram support |
 
-## 5. Candidate generation and quality gate
+Length-aware token thresholds:
+- `1..2` chars: exact or prefix only (no fuzzy)
+- `3` chars: `0.68` single / `0.58` multi-token (`dlSim >= 0.60`)
+- `4` chars: `0.64` single / `0.50` multi-token (`ngramSim >= 0.38`), or multi-token `dlSim >= 0.58 && tokenSim >= 0.62 && score >= 0.43`
+- `5..7` chars: `0.50` single / `0.46` multi-token, or `dlSim >= 0.66 && tokenSim >= 0.68 && score >= 0.45`
+- `8+` chars: `0.49` single / `0.44` multi-token
 
-For non-CIN queries of length `>= 2` (single-character text queries do not run fuzzy/prefix matching):
+## 5. Separated ranking tiers vs similarity scores
 
-1. Exact normalized matches are collected from `currentNameIndex` and `previousNameIndex`.
-2. Each query token is resolved against `InvertedIndex` (exact term), `PrefixIndex` (prefix expansion, length `>= 2`), and `FuzzyIndex` (deletion candidates verified with `boundedLevenshtein`, excluding `private`/`limited`, length `>= 4`).
-3. Note on `exact_previous_name` vs `exact_current_name`: matching documents are evaluated on both current and previous name fields; exact name maps take precedence over prefix, substring, token, and fuzzy tiers.
-4. When a query has **more than 1 core token** (`coreTokens.length > 1`):
-   - If any candidate reaches substring tier (`score >= 75`) or matches `100%` of core tokens (`coreCoverage === 1`), partial-only noise is dropped. That is why `Manthan Logistcs` keeps all `7` `Manthan Logistics*` records and drops unrelated `Manthan Steels` records.
-   - Otherwise, a candidate must match at least `Math.ceil((coreTokens.length * 2) / 3)` core tokens. That prevents 2-word non-company strings like `West Bengal` from falsely matching via a single token.
-5. **CIN isolation:** CIN-like queries go solely through `CinIndex.lookup`. If no exact CIN matches, `queryType` is `cin_not_found` and `0` results are returned. Fuzzy matching is never applied to CINs.
+`rankingTier` (also mirrored on `score` for compatibility) is **not** a percentage; `hybridScore` (`0..1`) and `similarityBreakdown` expose the actual normalized similarity signals. The company drawer displays `tier <N>` (plus `sim <0.xx>` when `< 1`).
 
-## 6. Match tiers and deterministic ranking
-
-| Tier key | Label | Score |
+| Tier key | Label | `rankingTier` |
 | --- | --- | ---: |
 | `exact_cin` | Exact CIN | `100` |
 | `exact_current_name` | Exact company name | `95` |
 | `exact_previous_name` | Exact previous name | `90` |
+| `normalized_full_name` | Normalized name match | `88` |
 | `current_name_prefix` | Name prefix match | `85` |
 | `previous_name_prefix` | Previous name prefix | `80` |
 | `current_name_substring` | Name phrase match | `75` |
 | `previous_name_substring` | Previous name phrase | `70` |
-| `strong_token_match` | Token match | `65` |
-| `typo_tolerant_match` | Typo-tolerant match | `60` |
+| `strong_token_match` | Token match (`coreCoverage === 1`) | `65` |
+| `typo_tolerant_match` | Typo-tolerant match (high-confidence fuzzy) | `60` |
+| `approximate_match` | Approximate match (partial/moderate hybrid) | `52` |
 
-When `sortBy === 'relevance'`, ties break deterministically in `compareRankedEntries`:
+Tie-breaking within the same tier: `coreCoverage` -> `hybridScore` -> `coverage` -> `avgSimilarity` -> `fieldPriority` -> `orderScore` -> `bm25Score` -> `lengthDelta` -> `normalizedName` -> ascending `company_number`.
 
-1. Higher tier `score`
-2. Higher `coreCoverage`
-3. Higher total `coverage`
-4. Higher `avgSimilarity`
-5. Higher `fieldPriority` (`2` for current name, `1` for previous name)
-6. Higher `orderScore` (`0.75 * orderedPairs/totalPairs + 0.25 * adjacentPairs/totalPairs`)
-7. Higher `bm25Score`
-8. Smaller `lengthDelta` (`Math.abs(docLength - queryTokens.length)`)
-9. Ascending `company_number` (`compareCinAsc`)
+## 6. Verified index counts & telemetry
 
-## 7. Filtering, sorting, caching, and debouncing
+On `data/companies.json` (`600` records, `42` raw tokens -> `40` normalized -> `38` core tokens):
+- `totalPostings` (inverted): `2,684`
+- `prefixEntries` / `prefixPostings`: `271` / `277`
+- `fuzzyDeleteEntries` / `fuzzyDeletePostings`: `1,359` / `1,360`
+- `ngramBigramEntries` / `ngramBigramPostings`: `142` / `263`
+- `ngramTrigramEntries` / `ngramTrigramPostings`: `201` / `227`
+- Build time & incremental heap (`--expose-gc`): `7.77 ms`, `3.34 MB` (`5.17 MB` -> `8.51 MB`)
 
-- **Filters (`js/features/filters.js`):** Applied after candidate qualification and before sorting/pagination. Supports independent and combined `state`, `status`, and `onlyWithOldName`.
-- **Sorting (`js/features/sorting.js`):** Runs over the entire filtered result array before slicing `20` items for the active page (`relevance`, `name_asc`, `date_desc`, `date_asc`, `capital_desc`, `capital_asc`). All non-relevance modes break ties by ascending CIN.
-- **LRU cache (`js/search/search-engine.js`):** `Map` capped at `100` entries. Keys combine normalized query (or CIN prefix), `state`, `status`, `onlyWithOldName`, `sortBy`, and `sortDir`. Cache hits delete and re-insert the key to preserve recency order.
-- **Debouncing (`js/search/search-controller.js`):** Default `debounceMs = 180`. Note that `handleQueryInput` runs immediately when the query is cleared, skips duplicate signatures, increments `queryVersion` on every scheduled/immediate call, and discards out-of-order responses.
+Every search response includes `telemetry` (`candidateCount`, `companyEvaluations`, `fuzzyTokenComparisons`, `editDistanceCalls`, `ngramScoringCalls`, `retrievalSources`) and `timings` (`indexLookupMs`, `candidateRetrievalMs`, `candidateFilteringMs`, `editDistanceMs`, `ngramScoringMs`, `rankingMs`, `totalMs`).
 
-## 8. Plain-English interview summary
+Note: `getSuggestions()` scans up to `84` unique previous display names (`displayNames.previous`) when `< limit` suggestions remain; on millions of records that lookup would migrate to `PrefixIndex`.
 
-If asked to explain the engine concisely in an interview:
-
-> "The app loads a validated `600`-record JSON file inside a Web Worker so the main thread never stalls. At startup we build six small structures: a CIN hash map for `O(1)` exact lookups, exact maps for current and previous names, a positional inverted index for BM25-style scoring, a prefix map for `2`-to-`14`-character prefixes, and a SymSpell-style deletion map verified with banded Levenshtein distance. Every non-CIN query goes through normalization (expanding `Pvt`/`Ltd` and keeping legal suffixes out of fuzzy matching), gets assigned to one of `9` clear relevance tiers, passes a core-token quality gate so unrelated companies do not leak in, and breaks ties deterministically down to ascending CIN. CIN queries never fall back to fuzzy matching because one wrong digit is a different company."
-
-For index scale metrics observed in Node.js, see [07-testing-and-validation.md](./07-testing-and-validation.md). For planned million-record architecture (not implemented here), see [09-production-scalability.md](./09-production-scalability.md).
+For benchmark metrics and methodology, see [07-testing-and-validation.md](./07-testing-and-validation.md). For future enterprise architecture, see [09-production-scalability.md](./09-production-scalability.md).

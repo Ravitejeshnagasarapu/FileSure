@@ -8,10 +8,10 @@ The browser loads hashed, minified bundles referenced by `index.html` and `404.h
 | --- | ---: | --- |
 | `assets/dist/styles.8b014d90.min.css` | `55,844 B` | Render-blocking stylesheet on `index.html` and `404.html` |
 | `assets/dist/app.6a6770f9.min.js` | `56,745 B` | ES module on `index.html` |
-| `assets/dist/search-worker.998a6d62.min.js` | `25,478 B` | Off-thread module Web Worker |
-| `assets/dist/search-fallback.546dd3e3.min.js` | `24,818 B` | Lazy fallback only if Worker fails |
+| `assets/dist/search-worker.e9c08f60.min.js` | `39,516 B` | Off-thread module Web Worker |
+| `assets/dist/search-fallback.aad84778.min.js` | `38,852 B` | Lazy fallback only if Worker fails |
 | `assets/dist/custom-select.257962d0.min.js` | `12,022 B` | Lazy-loaded (`250 ms` timer + `requestIdleCallback`, or toolbar intent) |
-| `assets/dist/company-drawer.99a63edb.min.js` | `9,394 B` | Lazy-loaded on drawer open or `?cin=` |
+| `assets/dist/company-drawer.73901985.min.js` | `9,509 B` | Lazy-loaded on drawer open or `?cin=` |
 | `assets/dist/drawer.c3714ce3.min.css` | `7,576 B` | Lazy-loaded with company drawer |
 | `assets/dist/theme-toggle.68f74a72.min.js` | `8,926 B` | `defer` script on both pages |
 | `assets/dist/error-404.1bcfcbb7.min.js` | `5,438 B` | `404.html` only |

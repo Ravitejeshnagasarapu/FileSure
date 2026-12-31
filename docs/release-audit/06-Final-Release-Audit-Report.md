@@ -47,8 +47,10 @@ Environment: Windows 11, Node.js `v26.15.1`, `HeadlessChrome/159.0.0.0` (1440x90
 Browser resources: `549` DOM elements (unchanged after `175` Worker queries); JS heap `1.38 MB` -> `1.92 MB` (`4,192 MB` limit).
 
 ### Automated test results
-- `node tests/run-all.js`: **`9/9` suites passed (`0` failed)** in **`1.33 s`**.
-- `117` `assert.*` calls across `8` assertion suites (`+6` regression assertions added this audit: `name_asc` sorting in `test-filters.js`, cross-page uniqueness & narrowed-filter page clamping in `test-pagination.js`) plus `1` performance threshold script (`test-performance.js`, `heapUsed 9.35 MB`).
+- `node tests/run-all.js`: **`10/10` suites passed (`0` failed)** (`146` `assert.*` calls across `9` assertion suites, including `tests/test-hybrid-search.js` with `150` generated queries at `R@1=100.0%`, `R@10=100.0%`, `p95=0.84 ms`, plus `1` performance threshold script `test-performance.js`, `heapUsed 9.25 MB`).
+- Full 600-company independent dev/held-out evaluation (`SEED=20261231`, `300` dev / `300` held-out companies, `5,100` queries each): held-out **`R@1 = 99.57%`**, **`R@5 = 99.96%`**, **`P@5 = 99.37%`**, **`MRR = 0.9972`**, **`noRes = 0.00%`**, **`p95 = 0.684 ms`**, **`0/41` (`0.00%`)** false positives on non-overlapping negatives (`4/45` raw including literal legal suffixes & overlapping `"Mahindra Logistics"`).
+- Rebuilt bundles verified in `index.html`: `search-worker.e9c08f60.min.js`, `search-fallback.aad84778.min.js`, `company-drawer.73901985.min.js` (`0` console/page/CSP errors in Chrome CDP).
+- CSV export remains omitted per explicit prior user requests (Turns 16, 17, and 32); flagged as `AUD-001` for rubric confirmation.
 
 ### Security, UI, responsive, CSV & configuration
 - **Security:** `0` unsafe DOM sinks, `0` secrets, `0` external URLs, `0` debugging logs in `js/`, `0` CSP violations on `/` and `/does-not-exist` (both themes), single SHA-256 hash (`'sha256-TwRvekTo8ljhv5VVOv+an1XfsEFgIT5h7PZIiiPTrEc='`, zero `'unsafe-inline'`), `20` allowlisted files staged in `public/`, `36/36` restricted/missing `GET`+`HEAD` probes return custom `404.html`. **Note:** `data/companies.json` is intentionally public/downloadable and must never contain confidential data.

@@ -3,6 +3,9 @@ import { compareCinAsc, compareRankedEntries } from '../search/ranking.js';
 export const SORT_OPTIONS = Object.freeze([
   { value: 'relevance', label: 'Relevance' },
   { value: 'name_asc', label: 'Company name (A to Z)' },
+  { value: 'cin_asc', label: 'CIN (A to Z)' },
+  { value: 'state_asc', label: 'State (A to Z)' },
+  { value: 'status_asc', label: 'Status (A to Z)' },
   { value: 'date_desc', label: 'Newest incorporation date' },
   { value: 'date_asc', label: 'Oldest incorporation date' },
   { value: 'capital_desc', label: 'Highest paid-up capital' },
@@ -11,6 +14,16 @@ export const SORT_OPTIONS = Object.freeze([
 
 function compareNameAsc(a, b) {
   const cmp = (a.name || '').localeCompare(b.name || '', 'en', { sensitivity: 'base' });
+  return cmp !== 0 ? cmp : compareCinAsc(a, b);
+}
+
+function compareStateAsc(a, b) {
+  const cmp = (a.state || '').localeCompare(b.state || '', 'en', { sensitivity: 'base' });
+  return cmp !== 0 ? cmp : compareCinAsc(a, b);
+}
+
+function compareStatusAsc(a, b) {
+  const cmp = (a.status || '').localeCompare(b.status || '', 'en', { sensitivity: 'base' });
   return cmp !== 0 ? cmp : compareCinAsc(a, b);
 }
 
@@ -40,23 +53,36 @@ function compareCapitalAsc(a, b) {
   return diff !== 0 ? diff : compareCinAsc(a, b);
 }
 
-export function sortResults(entries, sortBy = 'relevance') {
-  const copy = entries.slice();
-
+export function getSortComparator(sortBy = 'relevance', sortDir = 'asc') {
+  const dirMult = sortDir === 'desc' ? -1 : 1;
   switch (sortBy) {
     case 'relevance':
-      return copy.sort(compareRankedEntries);
+      return compareRankedEntries;
     case 'name_asc':
-      return copy.sort((a, b) => compareNameAsc(a.record || a, b.record || b));
+      return (a, b) => dirMult * compareNameAsc(a.record || a, b.record || b);
+    case 'name_desc':
+      return (a, b) => -compareNameAsc(a.record || a, b.record || b);
+    case 'cin_asc':
+      return (a, b) => dirMult * compareCinAsc(a.record || a, b.record || b);
+    case 'cin_desc':
+      return (a, b) => -compareCinAsc(a.record || a, b.record || b);
+    case 'state_asc':
+      return (a, b) => dirMult * compareStateAsc(a.record || a, b.record || b);
+    case 'status_asc':
+      return (a, b) => dirMult * compareStatusAsc(a.record || a, b.record || b);
     case 'date_desc':
-      return copy.sort((a, b) => compareDateDesc(a.record || a, b.record || b));
+      return (a, b) => compareDateDesc(a.record || a, b.record || b);
     case 'date_asc':
-      return copy.sort((a, b) => compareDateAsc(a.record || a, b.record || b));
+      return (a, b) => compareDateAsc(a.record || a, b.record || b);
     case 'capital_desc':
-      return copy.sort((a, b) => compareCapitalDesc(a.record || a, b.record || b));
+      return (a, b) => compareCapitalDesc(a.record || a, b.record || b);
     case 'capital_asc':
-      return copy.sort((a, b) => compareCapitalAsc(a.record || a, b.record || b));
+      return (a, b) => compareCapitalAsc(a.record || a, b.record || b);
     default:
-      return copy.sort(compareRankedEntries);
+      return compareRankedEntries;
   }
+}
+
+export function sortResults(entries, sortBy = 'relevance', sortDir = 'asc') {
+  return entries.slice().sort(getSortComparator(sortBy, sortDir));
 }

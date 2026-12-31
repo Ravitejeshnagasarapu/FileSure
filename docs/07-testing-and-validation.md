@@ -8,76 +8,90 @@ Run the complete test suite from inside `FileSure/`:
 node tests/run-all.js
 ```
 
-Latest verified run (Node.js `v26.15.1`): **`9/9` suites passed (`0` failed)**.
+Latest verified run (Node.js `v26.15.1`): **`12/12` suites passed (`0` failed)**.
 
-> **Correction from earlier documentation:** Older docs claimed `10/10` suites and referenced `tests/test-csv-export.js`. CSV export was removed from the application along with `tests/test-csv-export.js`, so the active suite count is **`9`**.
-
-### Suites vs individual checks
-
-| Suite file | Type | `assert.*` calls | Focus |
-| --- | --- | ---: | --- |
-| `tests/test-cin-search.js` | Unit/integration | `11` | Exact and case-insensitive CIN lookup, missing CIN returns `0` (no fuzzy fallback) |
-| `tests/test-data-validation.js` | Data integrity | `12` | Exact 7-field schema, `600` records, `600` unique CINs, `132` repeated names, `90` `old_name`, `0` warnings |
-| `tests/test-filters.js` | Integration | `17` | Independent and combined `state`, `status`, and `onlyWithOldName` filters |
-| `tests/test-fuzzy-search.js` | Unit/integration | `12` | Deletion index + bounded Levenshtein typo tolerance, suffix exclusion |
-| `tests/test-name-search.js` | Integration | `17` | Exact current/previous names, abbreviations, duplicate-name results, non-matching queries |
-| `tests/test-normalizer.js` | Unit | `15` | NFKC normalization, punctuation folding, `Pvt`/`Ltd` expansion, `isCinLike` |
-| `tests/test-pagination.js` | Unit | `17` | `DEFAULT_PAGE_SIZE = 20`, clamping, ranges, `buildPageList` ellipses |
-| `tests/test-ranking.js` | Unit/integration | `10` | Nine tier scores, current-above-previous precedence, deterministic CIN tie-break |
-| `tests/test-performance.js` | Benchmark threshold | `0` (`process.exit(1)` gate) | Load, index build (`< 500 ms`), exact CIN (`< 20 ms`), exact name (`< 100 ms`), fuzzy (`< 200 ms`) |
-| **Total** | **`9` suites** | **`111` `assert.*` calls + `1` threshold script** | |
+| Suite file | Focus |
+| --- | --- |
+| `tests/test-cin-search.js` | Exact and case-insensitive CIN lookup, missing CIN returns `0` |
+| `tests/test-data-validation.js` | Exact 7-field schema, `600` records, `600` unique CINs, duplicate rejection |
+| `tests/test-filters.js` | Independent/combined filters, cache isolation, sorting |
+| `tests/test-fuzzy-search.js` | Bounded Levenshtein and deletion index, core typo queries |
+| `tests/test-hybrid-search.js` | Damerau-Levenshtein, `NgramIndex`, phonetic collapse, `15` multi-company typo cases, suffix-first `tier 88` alignment, telemetry/timings, `11` negatives, `150` generated dataset-driven queries (`R@1=100.0%`, `R@10=100.0%`, `p95=0.61 ms`) |
+| `tests/test-name-search.js` | Exact current/previous names, abbreviations, duplicate-name results, reversed order |
+| `tests/test-normalizer.js` | NFKC, punctuation folding, `Pvt`/`Ltd` expansion, `isCinLike` |
+| `tests/test-pagination.js` | `DEFAULT_PAGE_SIZE = 20`, clamping after filter narrowing, cross-page uniqueness (`600` unique across `30` pages) |
+| `tests/test-pagination-and-contract.js` | Zero silent `150`-result truncation (`"Private"=506`, `"Limited"=600`, `"in">150`), Top-10 explicit `truncated=true`, `5,200`-match browse + relevance + filter pagination with zero duplicates/missing CINs, `name_asc`/`cin_asc`/`state_asc`/`status_asc` across all `5,200` records, `offset` cache-key isolation, dataset replacement invalidation, exact core-sequence priority (`2 > 1 > 0`), IDF distinctive-token weighting |
+| `tests/test-performance.js` | Load, index build (`< 500 ms`), exact CIN (`< 20 ms`), name (`< 100 ms`), fuzzy (`< 200 ms`) |
+| `tests/test-pipeline-optimizations.js` | `120` randomized `selectTopK` vs full-sort equality tests, duplicate-company deterministic ordering, rare-token-first posting traversal, secondary filter indexes (`stateIndex`, `statusIndex`, `oldNameMask`), `resultLimit` cache-key isolation, fuzzy telemetry + fuzzy LRU cache hits, `stageTimings` |
+| `tests/test-ranking.js` | Tier precedence (`100 > 95 > 90`), deterministic CIN tie-break, repeat determinism |
 
 ### Latest `test-performance.js` output (Node.js `v26.15.1`, `600` records)
 
 | Metric | Observed | Threshold |
 | --- | ---: | ---: |
-| Dataset load + parse | `0.506 ms` | n/a |
-| Index build time | `8.320 ms` | `< 500 ms` |
-| Exact CIN lookup (avg of `5`) | `0.074 ms` (`1` result) | `< 20 ms` |
-| Exact current name (avg of `5`) | `1.306 ms` (`7` results) | `< 100 ms` |
-| Exact previous name (avg of `5`) | `0.918 ms` (`2` results) | `< 100 ms` |
-| Prefix search (avg of `5`) | `0.361 ms` (`5` results) | n/a |
-| Fuzzy typo search (avg of `5`) | `0.220 ms` (`7` results) | `< 200 ms` |
-| Cached query lookup (`cacheHit=true`) | `0.007 ms` | n/a |
-| Node `heapUsed` | `9.83 MB` | n/a |
+| Dataset load + parse | `0.493 ms` | n/a |
+| Index build time | `15.070 ms` | `< 500 ms` |
+| Exact CIN lookup (avg of `5`) | `0.082 ms` (`1` result) | `< 20 ms` |
+| Exact current name (avg of `5`) | `0.820 ms` (`7` results) | `< 100 ms` |
+| Exact previous name (avg of `5`) | `0.169 ms` (`2` results) | `< 100 ms` |
+| Prefix search (avg of `5`) | `0.434 ms` (`5` results) | n/a |
+| Fuzzy typo search (avg of `5`) | `0.460 ms` (`7` results) | `< 200 ms` |
+| Cached query lookup (`cacheHit=true`) | `0.029 ms` | n/a |
+| Node `heapUsed` | `7.88 MB` | n/a |
 
-Index counts reported during the same run: `recordCount: 600`, `uniqueCinCount: 600`, `uniqueCurrentNames: 417`, `uniquePreviousNames: 84`, `populatedOldNames: 90`, `uniqueTokens: 40`, `totalPostings: 2684`, `prefixEntries: 271`, `fuzzyTerms: 38`, `fuzzyDeleteEntries: 1193`, `cache.maxEntries: 100`.
+## 2. Search-quality evaluation: exact entity vs company group
 
-## 2. Verified live `SearchEngine` query matrix
+Two separate relevance definitions are reported and never conflated:
+- **Exact entity relevance (`|R| = 1`):** whether the single target CIN was retrieved and ranked.
+- **Company-group relevance (`|R| >= 1`):** whether any company sharing the same normalized core name (current or previous) was retrieved.
 
-Executed directly against `js/search/search-engine.js` and `data/companies.json`:
+### Independent-template held-out evaluation (`300` odd-indexed companies x `7` = `2,100` queries)
 
-| Query | Count | `queryType` | Top match / behavior |
-| --- | ---: | --- | --- |
-| `U33701WB2020PTC143155` | `1` | `exact_cin` | `Udayan Electricals Private Limited` (score `100`) |
-| `u96644tg2011plc145073` | `1` | `exact_cin` | `Girnar Trading Limited` (score `100`) |
-| `U99999XX2025PTC999999` | `0` | `cin_not_found` | Honest miss, no fuzzy CIN fallback |
-| `U33701WB2020PTC143154` | `0` | `cin_not_found` | One-digit-off CIN returns `0` |
-| `Manthan Logistics Private Limited` | `7` | `exact_current_name` | `5` exact tier-`95` matches, plus `Manthan Logistics India Private Limited` and `Manthan Logistics Limited` (`65`) |
-| `Indrayani Steels Limited` | `2` | `exact_current_name` | `U80811WB2021PLC107124` (`95`) above `Girnar Trading Limited` (`90`) |
-| `Everline Software Pvt Ltd` | `3` | `strong_token_match` | `Everline Software India Private Limited` (`65`) |
-| `Everline Software Solutions` | `3` | `strong_token_match` | `Everline Software India Private Limited` (`65`) |
-| `Manthan Logistcs` | `7` | `typo_tolerant_match` | All `7` `Manthan Logistics*` records (`60`), no unrelated noise |
-| `Aarohan Agroo` | `3` | `typo_tolerant_match` | Top `U84883GJ2013PLC125071` (`Aarohan Agro Limited`, `60`) |
-| `Everline Foods Pvt Ltd` | `1` | `exact_previous_name` | `Quillon Agro India Private Limited` (`90`) |
-| `U84883GJ2013PLC125071` | `1` | `exact_cin` | `Aarohan Agro Limited` (`100`) |
-| `Harbourly Trading Private Limited` | `2` | `exact_previous_name` | `U98736TG2000PTC157129` (`90`), `U23118KA1990PLC114796` (`65`) |
-| `West Bengal` / `Uttar Pradesh` / `Tamil Nadu` | `0` | `no_results` | State strings do not falsely match names |
-| `Limted` / `Prvate` | `0` | `no_results` | Legal suffixes excluded from fuzzy index |
-| `Reliance Industries Limited` / `Relience` | `0` | `no_results` | Absent from supplied synthetic dataset |
+Uses distinct typo transformations (`qwerty_sub`, `vowel_sub`, `double_cons`, `drop_middle_both`, `rev_adj_reordered`) not shared with the earlier development generator. **Independence caveat:** `108/176` (`61.36%`) of held-out base name pairs still overlap with dev companies because the `600`-row synthetic corpus draws from a `25 x 12` name pool.
 
-## 3. Manual / scripted verification recorded in this workspace
+| Metric | Exact Entity | Company Group |
+| --- | ---: | ---: |
+| Hit@1 | `55.29%` (`100.0%` unambiguous, `n=168`; `51.40%` ambiguous, `n=1,932`) | `100.0%` |
+| Hit@5 | `98.81%` | `100.0%` |
+| Hit@10 | `100.0%` | `100.0%` |
+| Recall@5 / Recall@10 | n/a | `87.13% / 88.59%` |
+| Precision@5 | n/a | `99.46%` |
+| MRR / MAP | `MRR 0.7281` | `MRR 1.0000 / MAP 0.8859` |
+| Zero-result rate | `0.0%` (`0` missing/rejected) | `0.0%` |
 
-- **HTTP server security & routing (`Fronend-Server.py`):** `17/17` valid `GET` requests returned `200`; `49/49` invalid, restricted, hidden, directory, and encoded traversal `GET`/`HEAD` requests returned identical custom `404.html` (`404`, `text/html; charset=utf-8`, `X-Robots-Tag: noindex, nofollow`); `POST` returned `405`.
-- **Static DOM hygiene:** `0` occurrences of `innerHTML`, `outerHTML`, `document.write` in `js/`; `0` inline `style=` attributes in `index.html` and `404.html`.
-- **Headless Chromium CDP checks:** Verified dark/light themes, `404.html` (`CLS: 0`, desktop `1440x900` and mobile `412x915`), custom dropdown portal (`ArrowDown`/`ArrowUp`/`Escape`/auto-flip/single-open), `Quick Lookup` filter reset, `bfcache` (`pageshow.persisted: true`), and SVG right-click/drag blocking across inline, `<img>`, dynamic, and Shadow DOM SVGs (allowing PNG/text/input context menus).
+### Exact full-name query across all `600` records
 
-## 4. What has NOT been tested
+- Unambiguous names (`n = 60`, `|R| = 1`): Exact CIN Hit@1 **`100.0%`**.
+- Ambiguous duplicate groups (`n = 540`, `|R| > 1`): Exact CIN Hit@1 `66.11%`, Hit@5 `100.0%`, Present `100.0%`. Group Hit@1 `100.0%`, Precision@5 `100.0%`, MRR `1.0000`.
 
-Do not claim coverage for these environments until executed manually:
+### High-cardinality synthetic quality (`10,000` distinct brand tokens, `n = 200`)
 
-- **Other browsers:** Firefox, Safari (desktop/iOS), Microsoft Edge.
-- **Physical mobile devices:** Android Chrome hardware, iPhone Safari touch/viewport behavior.
-- **Assistive technology:** NVDA, JAWS, VoiceOver, TalkBack screen-reader announcements.
-- **Live production deployment:** Deployed Vercel HTTPS URL, TLS/HSTS headers, real-user Core Web Vitals (`INP`).
-- **Post-SVG-guard Lighthouse re-run:** Latest bundle hashes after adding `js/ui/svg-context-guard.js` have not been re-audited in Lighthouse CLI.
+- Exact name Hit@1: **`100.0%`**
+- Adjacent transposition Hit@1: **`99.0%`**
+- Nonexistent query false positives: **`0.0%`**
+
+### Prior severe adversarial audit (`n = 200`, `SEED=20261231`)
+
+- Group Hit@1 `89.5%`, Hit@10 `90.0%`, Zero-result `10.0%` (`21` failures documented):
+  - `4` candidate retrieval failures (`evvgori`, `deyaan`, `irrner`, `DL=3` on len `6-7`, `ng=0.16-0.21`).
+  - `16` confidence/multi-token gate failures (`4` `DL=3` len-`7` tokens with `dlSim=0`, `12` dual `2`-edit queries where len `3-4` tokens like `aho`/`ego`/`agu`/`onra`/`ipra` have `ng=0.00-0.16`).
+  - `1` ranking-tie failure (`westbooki onra`: `onra` rejected below confidence threshold, leaving `Westbrooke Infra` tied at `#7`).
+- Decision: **thresholds intentionally kept conservative** rather than globally loosened for `43-67%`-corrupted tokens.
+
+### Realistic-looking negative queries (`n = 12`)
+
+- `10/12` returned **`0` results** (`Tata Motors`, `Infosys Consulting`, `Reliance Retail`, `Wipro Digital`, `Bajaj Housing`, `Zomato Hyperpure`, `Razorpay Software`, `Swiggy Instamart`, `Manthan Banking`, `Girnar Telecom`).
+- `2/12` (`"Aarohan Motors Private Limited"`, `"Everline Airlines Limited"`) returned partial `approximate_match` (`tier 52`) solely because `"Aarohan"` and `"Everline"` exist verbatim in `companies.json`.
+
+## 3. Production-bundle browser verification (Headless Chrome `159.0.0.0`)
+
+Verified via `prepare-public.mjs` (`20` allowlisted files) + `Fronend-Server.py --dir public`:
+
+- Restricted URL probes (`/docs/README.md`, `/tests/run-all.js`, `/Fronend-Server.py`, `/js/search/search-engine.js`, `/vercel.json`, `/scripts/prepare-public.mjs`): all `6/6` returned HTTP **`404`**.
+- Broad queries without silent `150`-result truncation: `"Private"` -> `506` (`totalMatchesExact=true`, `truncated=false`, page 26 has `6` rows), `"Limited"` -> `600`.
+- UI flows verified: `180 ms` debounced input + pending indicator, empty-result message, previous-name (`Everline Foods Pvt Ltd` -> `Quillon Agro India Private Limited`, `tier 90`), combined filter + sort, lazy company drawer (open/close + `tier 60, sim 0.77` display), `/` keyboard shortcut, Shadow DOM `<theme-toggle>` switch + reload persistence (`dark -> light`), mobile `390x844` zero horizontal overflow, Worker fallback (`window.Worker = undefined` -> `"Private"` returns `506`).
+- `500` Worker round-trips (`limit: 20`): cold init `312 ms`, Worker round-trip p50 `0.1 ms` / p95 `0.3 ms` / p99 `1.8 ms`, engine exec p50 `0.0 ms` / p95 `0.1 ms` / p99 `0.2 ms`, input-to-render (`n=30`) p50 `33.3 ms` / p95 `36.3 ms`, heap `3.48 MB -> 7.67 MB`, `0` long tasks, `0` CSP/console/page/network errors.
+
+## 4. Untested environments
+
+- Firefox (not installed on this machine), Safari (desktop/iOS), physical mobile hardware, screen readers (NVDA/VoiceOver/TalkBack), live Vercel HTTPS deployment, and GitHub remote verification remain pending.

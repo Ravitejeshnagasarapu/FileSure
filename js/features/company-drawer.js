@@ -212,7 +212,12 @@ export class CompanyDrawer {
     ) {
       const matchNote = document.createElement("span");
       matchNote.className = "drawer-match-note tabular";
-      matchNote.textContent = `${entry.matchLabel} (score ${entry.score})`;
+      const tier = entry.rankingTier ?? entry.score;
+      const simText =
+        typeof entry.hybridScore === "number" && entry.hybridScore < 1
+          ? `, sim ${entry.hybridScore.toFixed(2)}`
+          : "";
+      matchNote.textContent = `${entry.matchLabel} (tier ${tier}${simText})`;
       metaRow.appendChild(matchNote);
     }
 
