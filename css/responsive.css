@@ -1,0 +1,386 @@
+/* Tablet & smaller laptop: reflow table cleanly into FileSure ledger cards */
+@media (max-width: 980px) {
+  .container {
+    padding-inline: var(--space-4);
+  }
+
+  .footer-top {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .col-name {
+    width: 32%;
+  }
+
+  .col-cin {
+    width: 23%;
+  }
+
+  .results-table th,
+  .results-table td {
+    padding: var(--space-3);
+  }
+}
+
+@media (max-width: 820px) {
+  .hero-inner {
+    padding-top: var(--space-8);
+    padding-bottom: var(--space-16);
+  }
+
+  .directory-ribbon {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 var(--space-4) var(--space-4);
+    gap: var(--space-2);
+    overflow: hidden;
+  }
+
+  .ribbon-tabs {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  .ribbon-controls {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-block: 0;
+  }
+
+  .ribbon-controls .select-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .directory-sheet {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .results-table,
+  .results-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .results-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .result-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    padding: var(--space-4);
+    margin-bottom: var(--space-3);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+  }
+
+  [data-theme="light"] .result-row {
+    background: var(--surface-solid);
+  }
+
+  .result-row:last-child {
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0;
+  }
+
+  .results-table td {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0;
+    text-align: left;
+  }
+
+  .results-table td::before {
+    content: attr(data-label);
+    font-size: var(--font-size-caption);
+    font-weight: var(--font-weight-semibold);
+    color: var(--ink-muted);
+  }
+
+  .cell-name {
+    grid-column: 1 / -1;
+    padding-bottom: 12px !important;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .cell-name::before,
+  .cell-action {
+    display: none !important;
+  }
+
+  .cell-cin {
+    grid-column: 1 / -1;
+  }
+
+  .cell-capital,
+  .cell-capital.align-right {
+    text-align: left;
+  }
+
+  .pagination-bar {
+    padding-inline: var(--space-2);
+    border-top: 0;
+  }
+
+  .active-filters-bar,
+  .correction-notice {
+    padding-inline: 0;
+    margin-inline: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .dock-divider {
+    display: none;
+  }
+
+  .site-header {
+    padding: var(--space-2) var(--space-4);
+  }
+
+  .dock-nav {
+    position: relative;
+    width: calc(100vw - 32px);
+    max-width: 420px;
+    justify-content: space-between;
+    padding: var(--space-2) var(--space-4);
+    gap: var(--space-2);
+    /* Disable transform/backdrop-filter on .dock-nav itself so position: fixed
+       .dock-items anchors to the viewport instead of getting trapped inside .dock-nav. */
+    animation: none;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  .dock-nav::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 18px;
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.36);
+  }
+
+  [data-theme="light"] .dock-nav::before {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: var(--border);
+    box-shadow: 0 12px 28px -14px rgba(20, 18, 26, 0.16);
+  }
+
+  /* Move the Dock icon row to a floating bottom bar on narrow screens */
+  .dock-items {
+    position: fixed;
+    left: 50%;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: var(--z-header);
+    padding: var(--space-2);
+    gap: var(--space-1);
+    border-radius: 18px;
+    border: 1px solid var(--border-strong);
+    background: color-mix(in srgb, var(--surface-solid) 90%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.45);
+  }
+
+  [data-theme="light"] .dock-items {
+    background: rgba(255, 255, 255, 0.92);
+    border-color: var(--border);
+    box-shadow: 0 14px 32px -12px rgba(20, 18, 26, 0.2);
+  }
+
+  .dock-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .dock-btn .dock-tooltip {
+    top: auto;
+    bottom: calc(100% + var(--space-2));
+    transform: translateX(-50%) translateY(4px);
+  }
+
+  .dock-toggle-wrap .dock-tooltip {
+    left: auto;
+    right: 0;
+    transform: translateY(-4px);
+  }
+
+  @media (hover: hover) {
+    .dock-toggle-wrap:hover .dock-tooltip {
+      transform: translateY(0);
+    }
+  }
+
+  .dock-toggle-wrap:has(theme-toggle:focus-visible) .dock-tooltip {
+    transform: translateY(0);
+  }
+
+  .search-hero {
+    min-height: calc(100vh - 72px);
+    min-height: calc(100svh - 72px);
+  }
+
+  .hero-inner {
+    padding-bottom: var(--space-24);
+  }
+
+  .site-footer {
+    padding-bottom: var(--space-24);
+  }
+}
+
+@media (max-width: 640px) {
+  :root {
+    --header-height: 56px;
+  }
+
+  .search-shortcut {
+    display: none;
+  }
+
+  .brand-logo {
+    height: 20px;
+  }
+
+  .hero-inner {
+    padding-top: var(--space-8);
+    padding-bottom: var(--space-24);
+    gap: var(--space-6);
+  }
+
+  .hero-subtitle {
+    font-size: var(--font-size-body);
+  }
+
+  .command-bar {
+    flex-wrap: wrap;
+    padding: var(--space-2) var(--space-3) var(--space-3) var(--space-4);
+    border-radius: 24px;
+    gap: var(--space-2);
+  }
+
+  .try-searching-bar {
+    min-height: 72px;
+    align-content: flex-start;
+  }
+
+  .search-input {
+    font-size: 1rem; /* prevents iOS Safari auto-zoom */
+    height: 48px;
+  }
+
+  .btn,
+  .btn-sm,
+  .icon-close-btn,
+  .select-control,
+  .page-btn,
+  .clear-input-btn,
+  .scope-pill,
+  .window-tab {
+    min-height: 48px;
+  }
+
+  .clear-input-btn {
+    min-width: 48px;
+  }
+
+  .command-submit-btn {
+    width: 100%;
+    height: 48px;
+    border-radius: var(--radius-full);
+  }
+
+  .workspace-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .workspace-head-actions {
+    display: flex;
+    justify-content: flex-start;
+  }
+
+  .ribbon-controls {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .pagination-bar {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .pagination-controls {
+    justify-content: center;
+  }
+
+  .footer-top {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+    margin-bottom: var(--space-12);
+  }
+
+  .footer-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+
+  .footer-columns .footer-links-col:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .footer-meta {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .toast-container {
+    left: var(--space-4);
+    right: var(--space-4);
+    bottom: var(--space-24);
+    max-width: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .try-searching-bar {
+    min-height: 98px;
+    align-content: flex-start;
+  }
+}

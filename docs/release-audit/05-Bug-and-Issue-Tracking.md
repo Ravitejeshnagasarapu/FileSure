@@ -1,0 +1,14 @@
+# 05 - Bug and Issue Tracking (Release Audit)
+
+Cross-reference: historical application fixes `FS-001` through `FS-014` live in [../10-bug-tracking-and-limitations.md](../10-bug-tracking-and-limitations.md). Items below track open risks and gaps observed during the final pre-deployment release audit (`2026-12-31`).
+
+| ID | Severity | Area | Summary | Status | Recommended disposition |
+| --- | --- | --- | --- | --- | --- |
+| `AUD-001` | P2 (Submission / Rubric risk) | Assignment scope / CSV export | CSV export was intentionally removed in an earlier user request (`0` export code/tests remain), whereas the original assignment audit template lists CSV export as a mandatory gate. | Open (Decision required) | Confirm with evaluator/user whether CSV omission is approved; restore CSV export + `test-csv-export.js` only if the submission rubric still requires it. |
+| `AUD-002` | P2 (Submission evidence) | `ai-chats/` | `FileSure/ai-chats/` currently contains only `README.md` (zero unedited AI conversation export files). | Open | Place complete, unedited AI conversation exports inside `ai-chats/` before final GitHub submission. |
+| `AUD-003` | P2 (Release gate) | Git / Vercel deployment | No `.git/` directory inside `FileSure/`, no GitHub URL, no Vercel CLI installed, and no live HTTPS URL to verify production headers/smoke tests. | Blocked | Initialize/push GitHub repo, approve deployment, deploy via Vercel (`Root Directory = FileSure`), then execute `03-Post-Deployment-Checklist.md`. |
+| `AUD-004` | P3 (Coverage gap) | Automated tests | Missing explicit regression assertions for `name_asc` sorting, cross-page pagination uniqueness (`600` records across `30` pages), and narrowed-subset page clamping. | Fixed | Added to `tests/test-filters.js` and `tests/test-pagination.js` (`117` `assert.*` calls total; `9/9` suites pass). |
+| `AUD-005` | P3 (Performance / QA) | Lighthouse & browser matrix | Last saved scratch Lighthouse run (`footer-cv`) predates `svg-context-guard.js`; Firefox, Safari, physical mobile phones, and screen readers remain untested. | Open | Re-run Lighthouse CLI after deployment and spot-check Firefox/Safari/mobile hardware. |
+| `AUD-006` | P3 (Naming / CLI hygiene) | `Fronend-Server.py` | Filename lacks `t` (vs `Frontend_Server.py`), and `--spa` CLI flag is printed/accepted while `handle_read_request()` always returns `404.html`. | Open (Non-blocking) | Leave as-is for this release to avoid churn across scripts/docs; clean up in a future refactor if desired. |
+| `AUD-007` | P3 (Legal / Repo hygiene) | `LICENSE` | `LICENSE` states `Copyright (c) 2026 FileSure`. | Open (Review) | Confirm copyright holder before publishing publicly. |
+| `AUD-008` | P3 (Submission asset) | Demo video | No recorded demo video file or URL exists in the workspace. | Open | Record `2-3 min` walkthrough following [../11-demo-and-interview-guide.md](../11-demo-and-interview-guide.md). |

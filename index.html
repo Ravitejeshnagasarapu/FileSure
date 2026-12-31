@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Search Indian company records by current name, previous name, or CIN with typo-tolerant indexed lookup and state or status filtering.">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef1f6" media="(prefers-color-scheme: light)">
+  <meta name="filesure-worker" content="./assets/dist/search-worker.998a6d62.min.js">
+  <meta name="filesure-fallback" content="./assets/dist/search-fallback.546dd3e3.min.js">
+  <meta name="filesure-drawer-css" content="./assets/dist/drawer.c3714ce3.min.css">
+  <meta name="filesure-drawer-js" content="./assets/dist/company-drawer.99a63edb.min.js">
+  <meta name="filesure-select-js" content="./assets/dist/custom-select.257962d0.min.js">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FileSure">
+  <meta property="og:title" content="FileSure | India's Company Records, Searched">
+  <meta property="og:description" content="Search Indian company records by current name, previous name, or CIN with typo-tolerant indexed lookup and state or status filtering.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="FileSure | India's Company Records, Searched">
+  <meta name="twitter:description" content="Search Indian company records by current name, previous name, or CIN with typo-tolerant indexed lookup and state or status filtering.">
+  <title>FileSure | India's Company Records, Searched</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/dist/filesure-icon.c834012d.svg">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/manrope-latin.woff2">
+  <link rel="preload" as="font" type="font/woff2" crossorigin href="./assets/fonts/inter-latin.woff2">
+  <script>(()=>{(()=>{let o="filesure-theme",t=document.documentElement,e=null;try{e=localStorage.getItem(o)}catch{}let a=typeof matchMedia=="function"&&matchMedia("(prefers-color-scheme: dark)").matches,c=e==="dark"||e==="light"?e:a?"dark":"light";t.dataset.theme=c,t.classList.toggle("dark",c==="dark"),t.style.colorScheme=c})();})();</script>
+  <link rel="stylesheet" href="./assets/dist/styles.8b014d90.min.css">
+  <script src="./assets/dist/theme-toggle.68f74a72.min.js" defer></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "FileSure",
+          "description": "Indian company record search application supporting current name, previous name, CIN, and typo-tolerant lookup."
+        },
+        {
+          "@type": "WebApplication",
+          "name": "FileSure Company Search",
+          "applicationCategory": "BusinessApplication",
+          "operatingSystem": "Web"
+        }
+      ]
+    }
+  </script>
+</head>
+<body>
+  <canvas class="signal-particles-canvas" id="particle-canvas" aria-hidden="true"></canvas>
+
+  <div class="page" id="top">
+    <a href="#search-input" class="skip-link">Skip to company search</a>
+
+    <header class="site-header" id="site-header">
+      <nav class="dock-nav" aria-label="Primary navigation">
+        <a href="#top" class="brand dock-brand" aria-label="FileSure home" data-dock-action="home">
+          <img
+            src="./assets/dist/filesure-logo.346fba64.svg"
+            alt="FileSure"
+            class="brand-logo"
+            width="136"
+            height="20"
+            decoding="sync"
+          >
+        </a>
+
+        <span class="dock-divider" aria-hidden="true"></span>
+
+        <div class="dock-items" role="group" aria-label="Workspace shortcuts">
+          <button type="button" class="dock-btn" data-dock-action="home" aria-label="Home">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 10.5L12 3l9 7.5"/>
+              <path d="M5.5 9.5V20h13V9.5"/>
+            </svg>
+            <span class="dock-tooltip" aria-hidden="true">Home</span>
+          </button>
+
+          <button type="button" class="dock-btn" data-dock-action="directory" aria-label="All company records" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2.5"/>
+              <path d="M3 10h18M9 10v10"/>
+            </svg>
+            <span class="dock-tooltip" aria-hidden="true">All records</span>
+          </button>
+        </div>
+
+        <span class="dock-divider" aria-hidden="true"></span>
+
+        <div class="dock-toggle-wrap">
+          <theme-toggle aria-describedby="theme-toggle-tooltip"></theme-toggle>
+          <span class="dock-tooltip" id="theme-toggle-tooltip" aria-hidden="true">Switch to light mode</span>
+        </div>
+      </nav>
+    </header>
+
+    <main class="main-content" id="main-content">
+      <section class="search-hero" aria-labelledby="page-title">
+        <div class="container hero-inner">
+          <div class="hero-copy">
+            <h1 id="page-title" class="page-title">
+              India&rsquo;s company records, <span class="title-accent">searched.</span>
+            </h1>
+            <p class="hero-subtitle">
+              Find any company by current name, previous name, or CIN. Built for abbreviations, partial phrases, and typo tolerance.
+            </p>
+          </div>
+
+          <div class="command-wrap">
+            <div class="scope-switch-bar" role="group" aria-label="Search scope">
+              <span class="scope-indicator" id="scope-indicator" aria-hidden="true"></span>
+              <button type="button" class="scope-pill is-active" data-scope="all" aria-pressed="true" disabled>
+                All companies
+              </button>
+              <button type="button" class="scope-pill" data-scope="renamed" aria-pressed="false" disabled>
+                Previous names only
+              </button>
+            </div>
+
+            <form class="command-bar" id="search-form" role="search" aria-label="Search companies" autocomplete="off">
+              <span class="command-beam-track" aria-hidden="true">
+                <span class="command-beam-bar"></span>
+              </span>
+              <label for="search-input" class="sr-only">Search by company name, previous name, or CIN</label>
+              <svg class="search-icon" viewBox="0 0 20 20" width="20" height="20" fill="none" aria-hidden="true">
+                <circle cx="9" cy="9" r="5.75" stroke="currentColor" stroke-width="1.75"/>
+                <path d="M13.5 13.5L17 17" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+              </svg>
+              <input
+                type="text"
+                id="search-input"
+                class="search-input"
+                name="q"
+                placeholder="Search by company name, previous name or CIN..."
+                spellcheck="false"
+                enterkeyhint="search"
+                role="combobox"
+                aria-autocomplete="list"
+                aria-expanded="false"
+              >
+              <span class="ripple-loader ripple-inline" id="search-pending" role="status" aria-label="Updating search results" data-play-state="running" data-direction="out" hidden>
+                <span class="ripple-ring" aria-hidden="true"></span>
+                <span class="ripple-ring" aria-hidden="true"></span>
+                <span class="ripple-ring" aria-hidden="true"></span>
+              </span>
+              <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+              <button type="button" class="clear-input-btn" id="clear-input-btn" aria-label="Clear search text" hidden>
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <path d="M6 6L14 14M14 6L6 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </button>
+              <button type="submit" class="command-submit-btn" id="search-submit-btn">
+                <span>Search</span>
+                <svg class="submit-arrow" viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                  <path d="M4.5 10h11M11 5.5l4.5 4.5-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <div class="suggestions-dropdown" id="suggestions-dropdown" hidden></div>
+            </form>
+
+            <div class="try-searching-bar" id="try-searching-bar"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="workspace-section" id="workspace-section" aria-label="Company directory results and filters">
+        <div class="container">
+          <div class="workspace-head" data-reveal data-rd="60">
+            <div class="workspace-head-left">
+              <h2 class="sr-only">Company directory</h2>
+              <div class="summary-hero" aria-live="polite" aria-atomic="true">
+                <span class="summary-figure tabular" id="summary-figure">--</span>
+                <div class="summary-copy">
+                  <p class="summary-text" id="summary-text">Preparing index...</p>
+                  <div class="summary-meta">
+                    <span class="summary-range tabular" id="summary-range" hidden></span>
+                    <span class="match-pill" id="match-pill" hidden></span>
+                    <span class="latency-text tabular" id="latency-text"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="workspace-head-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="clear-filters-btn" disabled>
+                Clear filters
+              </button>
+            </div>
+          </div>
+
+          <div class="directory-sheet" data-reveal data-rd="80">
+            <div class="directory-ribbon" id="results-toolbar">
+              <div class="ribbon-tabs" id="quick-tabs" role="tablist" aria-label="Quick record views"></div>
+
+              <div class="ribbon-controls">
+                <div class="select-inline">
+                  <label for="state-filter" class="sr-only">Filter by state</label>
+                  <select id="state-filter" class="select-control" disabled>
+                    <option value="">All states</option>
+                  </select>
+                </div>
+
+                <div class="select-inline">
+                  <label for="status-filter" class="sr-only">Filter by status</label>
+                  <select id="status-filter" class="select-control" disabled>
+                    <option value="">All statuses</option>
+                  </select>
+                </div>
+
+                <div class="select-inline">
+                  <label for="sort-select" class="sr-only">Sort results</label>
+                  <select id="sort-select" class="select-control" disabled>
+                    <option value="relevance">Sort: Relevance</option>
+                    <option value="name_asc">Name (A to Z)</option>
+                    <option value="date_desc">Newest first</option>
+                    <option value="date_asc">Oldest first</option>
+                    <option value="capital_desc">Highest capital</option>
+                    <option value="capital_asc">Lowest capital</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="active-filters-bar" id="active-filters-bar" aria-label="Active filters" hidden></div>
+            <p class="correction-notice" id="correction-notice" hidden></p>
+
+            <div class="results-surface" id="results-container" aria-busy="true"></div>
+
+            <nav class="pagination-bar" id="pagination-container" aria-label="Results pagination" hidden></nav>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" aria-label="Site footer">
+      <div class="footer-horizon" aria-hidden="true"></div>
+      <div class="footer-aurora" aria-hidden="true"></div>
+      <div class="container footer-shell">
+        <div class="footer-top" data-reveal data-rd="80">
+          <div class="footer-brand-col">
+            <a href="#top" class="footer-logo-link" data-footer-action="home" aria-label="FileSure home">
+              <img
+                src="./assets/dist/filesure-logo.346fba64.svg"
+                alt="FileSure"
+                class="footer-logo"
+                width="136"
+                height="20"
+                loading="lazy"
+                decoding="async"
+              >
+            </a>
+            <p class="footer-tagline">
+              Instant lookup across current names, previous names, abbreviations, typos, and exact CINs.
+            </p>
+            <button type="button" class="footer-cta" data-footer-action="focus-search">
+              <span>Start searching</span>
+              <svg viewBox="0 0 20 20" width="15" height="15" fill="none" aria-hidden="true">
+                <path d="M4.5 10h11M11 5.5l4.5 4.5-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+          </div>
+
+          <nav class="footer-columns" aria-label="Footer directory shortcuts">
+            <div class="footer-links-col">
+              <h2 class="footer-heading">Explore</h2>
+              <ul class="footer-link-list">
+                <li><button type="button" class="footer-link" data-footer-action="all">All companies</button></li>
+                <li><button type="button" class="footer-link" data-footer-action="renamed">Previous names</button></li>
+                <li><button type="button" class="footer-link" data-footer-action="typo">Typo-tolerant example</button></li>
+              </ul>
+            </div>
+
+            <div class="footer-links-col">
+              <h2 class="footer-heading">Statuses</h2>
+              <ul class="footer-link-list">
+                <li><button type="button" class="footer-link" data-footer-status="Active">Active</button></li>
+                <li><button type="button" class="footer-link" data-footer-status="Amalgamated">Amalgamated</button></li>
+                <li><button type="button" class="footer-link" data-footer-status="Strike Off">Strike Off</button></li>
+                <li><button type="button" class="footer-link" data-footer-status="Under Liquidation">Under Liquidation</button></li>
+              </ul>
+            </div>
+
+            <div class="footer-links-col">
+              <h2 class="footer-heading">Quick Lookup</h2>
+              <ul class="footer-link-list">
+                <li><button type="button" class="footer-link" data-footer-query="Aarohan Agroo">Aarohan Agroo</button></li>
+                <li><button type="button" class="footer-link" data-footer-query="Everline Foods Pvt Ltd">Everline Foods Pvt Ltd</button></li>
+                <li><button type="button" class="footer-link is-cin tabular" data-footer-query="U84883GJ2013PLC125071">U84883GJ2013PLC125071</button></li>
+              </ul>
+            </div>
+          </nav>
+        </div>
+
+        <div class="footer-stage">
+          <div class="footer-wordmark-wrap" aria-hidden="true">
+            <img
+              src="./assets/dist/filesure-logo.346fba64.svg"
+              alt=""
+              class="footer-wordmark"
+              width="1985"
+              height="293"
+              loading="lazy"
+              decoding="async"
+            >
+          </div>
+          <div class="footer-meta">
+            <span class="footer-meta-item">FileSure Company Search</span>
+            <span class="footer-meta-item">Current name, previous name &amp; CIN</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="drawer-overlay" id="company-drawer-overlay" aria-hidden="true" hidden></div>
+  <aside
+    class="drawer-panel"
+    id="company-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="company-drawer-title"
+    aria-hidden="true"
+    tabindex="-1"
+    hidden
+  >
+    <div class="drawer-top">
+      <span class="drawer-top-label">Company details</span>
+      <button type="button" class="icon-close-btn" id="company-drawer-close" aria-label="Close company details">
+        <svg viewBox="0 0 20 20" width="18" height="18" fill="none" aria-hidden="true">
+          <path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="drawer-body" id="company-drawer-content"></div>
+  </aside>
+
+  <div class="toast-container" id="toast-container" aria-live="polite" aria-atomic="false"></div>
+
+  <script type="module" src="./assets/dist/app.6a6770f9.min.js"></script>
+</body>
+</html>

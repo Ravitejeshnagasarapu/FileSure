@@ -1,0 +1,41 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node / dependencies / logs
+node_modules/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Temporary, backup, and browser automation output
+tmp/
+temp/
+*.tmp
+*.bak
+*.orig
+coverage/
+playwright-report/
+test-results/
+
+# Vercel local state and generated production output
+.vercel/
+public/

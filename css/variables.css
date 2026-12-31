@@ -1,0 +1,70 @@
+:root {
+  /* Two-family typography system: Manrope (headings/brand) + Inter (interface/data) */
+  --font-heading: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+
+  /* Typography size scale */
+  --font-size-hero: clamp(2.25rem, 4.4vw, 3.25rem);     /* 36-52px: hero heading */
+  --font-size-page-title: clamp(2rem, 3.4vw, 2.25rem);  /* 32-36px: primary result count */
+  --font-size-section: clamp(1.375rem, 2.4vw, 1.75rem); /* 22-28px: section headings */
+  --font-size-drawer: clamp(1.25rem, 2vw, 1.5rem);      /* 20-24px: drawer heading & capital lead */
+  --font-size-card: 1.25rem;                            /* 20px: card/state/summary headings */
+  --font-size-lead: clamp(0.9375rem, 1.4vw, 1.0625rem); /* 15-17px: hero subtitle */
+  --font-size-input: 0.875rem;                          /* 14px: search input (16px on mobile) */
+  --font-size-body: 0.8125rem;                          /* 13px: company names, buttons, drawer values */
+  --font-size-table: 0.75rem;                           /* 12px: table headers/cells, filters, footer */
+  --font-size-caption: 0.6875rem;                       /* 11px: CINs, status badges, monograms, kbd */
+
+  /* Weights aligned strictly with loaded Manrope (400-800) and Inter (400-700) */
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+  --font-weight-extrabold: 800;
+
+  /* Line heights & tracking */
+  --leading-heading: 1.18;
+  --leading-normal: 1.5;
+  --leading-relaxed: 1.58;
+  --tracking-hero: -0.035em;
+  --tracking-heading: -0.024em;
+  --tracking-tight: -0.01em;
+  --tracking-identifier: 0.02em;
+  --tracking-eyebrow: 0.06em;
+
+  /* Strict 8-point spacing scale (4px half-step reserved for micro alignment) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-14: 56px;
+  --space-16: 64px;
+  --space-24: 96px;
+
+  /* Layout */
+  --container-max: 1248px;
+  --header-height: 64px;
+  --drawer-width: 480px;
+
+  /* Radii */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-full: 999px;
+
+  /* Motion */
+  --dur-fast: 140ms;
+  --dur-base: 220ms;
+  --dur-slow: 280ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Z-index layers */
+  --z-header: 50;
+  --z-dropdown: 70;
+  --z-overlay: 100;
+  --z-drawer: 110;
+  --z-toast: 140;
+}

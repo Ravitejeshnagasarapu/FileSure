@@ -1,0 +1,260 @@
+.error-main {
+  min-height: calc(100vh - 84px);
+  min-height: calc(100svh - 84px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(
+    72% 62% at 50% 46%,
+    rgba(10, 10, 10, 0.9) 0%,
+    rgba(10, 10, 10, 0.52) 58%,
+    transparent 86%
+  );
+  padding: var(--space-4) 0 var(--space-8);
+}
+
+[data-theme="light"] .error-main {
+  background: radial-gradient(
+    72% 62% at 50% 46%,
+    rgba(238, 241, 246, 0.94) 0%,
+    rgba(238, 241, 246, 0.58) 58%,
+    transparent 86%
+  );
+}
+
+.error-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-6);
+  max-width: 640px;
+}
+
+.error-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand-text);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+  line-height: 1.4;
+}
+
+.error-eyebrow-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--brand);
+  animation: error-dot-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes error-dot-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.82);
+  }
+}
+
+.error-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.error-code {
+  font-family: var(--font-heading);
+  font-size: clamp(5.5rem, 18vw, 10rem);
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: -0.055em;
+  line-height: 0.9;
+  color: var(--brand-logo);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+[data-theme="dark"] .error-code {
+  background: linear-gradient(128deg, #f3f6ff 0%, #d9a6e6 50%, #c1faff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 10px 44px rgba(168, 96, 185, 0.24));
+}
+
+.error-title {
+  font-family: var(--font-heading);
+  font-size: clamp(1.625rem, 3.6vw, 2.5rem);
+  font-weight: var(--font-weight-extrabold);
+  letter-spacing: var(--tracking-hero);
+  line-height: 1.12;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+[data-theme="dark"] .error-title {
+  text-shadow: 0 8px 48px rgba(0, 0, 0, 0.65);
+}
+
+.error-description {
+  font-family: var(--font-body);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--leading-relaxed);
+  color: var(--ink-secondary);
+  max-width: 46ch;
+  text-wrap: balance;
+}
+
+[data-theme="dark"] .error-description {
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+}
+
+.error-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  animation: error-actions-rise 420ms var(--ease-standard);
+}
+
+@keyframes error-actions-rise {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.error-btn-primary,
+.error-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 48px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  transition: transform 200ms var(--ease-standard),
+    box-shadow 220ms var(--ease-standard),
+    background-color 180ms var(--ease-standard),
+    border-color 180ms var(--ease-standard),
+    filter 180ms ease;
+}
+
+.error-btn-primary {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #d396e2 0%, #b46fc5 100%);
+  color: #160a1b;
+  box-shadow: 0 8px 24px -6px rgba(197, 131, 213, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+[data-theme="light"] .error-btn-primary {
+  background: linear-gradient(180deg, #984fad 0%, #7e3b8f 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 22px -6px rgba(126, 59, 143, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.error-btn-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow: 0 12px 30px -6px rgba(197, 131, 213, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+[data-theme="light"] .error-btn-primary:hover {
+  box-shadow: 0 12px 28px -6px rgba(126, 59, 143, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+.error-btn-secondary {
+  background: var(--glass-float);
+  border: 1px solid var(--border-strong);
+  color: var(--ink);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 6px 20px -10px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 var(--glass-specular);
+}
+
+[data-theme="light"] .error-btn-secondary {
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 16px -8px rgba(20, 24, 38, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+.error-btn-secondary:hover {
+  background: var(--surface-elevated);
+  transform: translateY(-2px);
+}
+
+.error-btn-primary:active,
+.error-btn-secondary:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 760px) {
+  .error-main {
+    min-height: calc(100vh - 72px);
+    min-height: calc(100svh - 72px);
+    padding-bottom: var(--space-24);
+  }
+}
+
+@media (max-width: 480px) {
+  .error-inner {
+    gap: var(--space-4);
+  }
+
+  .error-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .error-btn-primary,
+  .error-btn-secondary {
+    width: 100%;
+    max-width: 320px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .error-btn-secondary {
+    background: var(--surface-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-eyebrow-dot,
+  .error-actions,
+  .error-btn-primary,
+  .error-btn-secondary {
+    animation: none;
+    transition: none;
+  }
+}
