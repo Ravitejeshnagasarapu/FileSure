@@ -39,3 +39,8 @@ test-results/
 # Vercel local state and generated production output
 .vercel/
 public/
+
+# Local AI conversation database backups
+ai-chats/*.db
+ai-chats/*.db-shm
+ai-chats/*.db-wal
